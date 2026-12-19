@@ -1,5 +1,6 @@
 import { ref, shallowRef, onMounted, onUnmounted } from 'vue'
 import { assemble, historyPoints } from './metrics'
+import { parsePingResponse } from './ping'
 
 const demo = __DEMO__ ? import('./demo') : null
 let id = 0
@@ -23,6 +24,15 @@ async function rpc(method, params = {}) {
 export async function loadHistory(uuid, hours) {
   return historyPoints(await rpc('getRecords', { type: 'load', uuid, hours, maxCount: 240 }), uuid)
 }
+export async function loadPings(uuid = '', hours = 1) {
+  const result = await rpc('getRecords', {
+    type: 'ping',
+    ...(uuid ? { uuid } : {}),
+    hours,
+    maxCount: hours === 1 ? -1 : 12000,
+  })
+  return parsePingResponse(result, hours, uuid)
+}
 
 export function useMonitor() {
   const nodes = shallowRef([]),
@@ -31,6 +41,25 @@ export function useMonitor() {
   const last = ref(null),
     error = ref(''),
     busy = ref(false)
+  const pings = shallowRef(new Map()),
+    pingError = ref(false),
+    version = ref(null)
+  let pingAt = 0,
+    pingPending = false
+  async function updatePings(force) {
+    if (pingPending || (!force && Date.now() - pingAt < 60000)) return
+    pingPending = true
+    try {
+      pings.value = await loadPings()
+      pingError.value = false
+    } catch {
+      pings.value = new Map()
+      pingError.value = true
+    } finally {
+      pingPending = false
+      pingAt = Date.now()
+    }
+  }
   let timer,
     stopped = false,
     clients,
@@ -46,6 +75,8 @@ export function useMonitor() {
         rpc('getNodesLatestStatus'),
       ])
       nodes.value = assemble(info, reports)
+      if (nodes.value.length) void updatePings(force)
+      else pings.value = new Map()
       clients = info
       if (renew) fetchedAt = Date.now()
       last.value = new Date()
@@ -63,13 +94,17 @@ export function useMonitor() {
     else refresh()
   }
   onMounted(() => {
-    if (!demo)
+    if (!demo) {
+      rpc('getVersion')
+        .then((v) => (version.value = v))
+        .catch(() => {})
       read('/api/public')
         .then(({ data }) => {
           site.value = data.sitename || data.site_name || site.value
           settings.value = data.theme_settings || {}
         })
         .catch(() => {})
+    }
     refresh()
     document.addEventListener('visibilitychange', onVisibility)
   })
@@ -78,5 +113,5 @@ export function useMonitor() {
     clearTimeout(timer)
     document.removeEventListener('visibilitychange', onVisibility)
   })
-  return { nodes, site, settings, last, busy, error, refresh }
+  return { nodes, site, settings, last, busy, error, refresh, version, pings, pingError }
 }

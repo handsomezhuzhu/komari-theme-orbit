@@ -10,6 +10,10 @@ const clients = {
     mem_total: 4294967296,
     disk_total: 128849018880,
     weight: 1,
+    price: 0.64,
+    currency: 'USD',
+    billing_cycle: 30,
+    expired_at: new Date(Date.now() + 13 * 86400000).toISOString(),
   },
   b: { name: '待维护节点', region: 'US', weight: 2 },
 }
@@ -20,22 +24,39 @@ const reports = {
     ram: 2147483648,
     disk: 21474836480,
     cpu: 35.1,
+    load: 0.01,
+    load5: 0.02,
+    load15: 0,
+    net_total_up: 4294967296,
+    net_total_down: 100000,
     net_out: 262144,
     net_in: 2097152,
     ping: { 1: { name: 'DNS', latest: 12, loss: 0 } },
   },
 }
 const api = {
+  'common:getVersion': () => ({ version: 'v1.test', hash: '123456789' }),
   'common:getNodes': () => clients,
   'common:getNodesLatestStatus': () => reports,
-  'common:getRecords': ({ uuid, hours }) => ({
-    records: {
-      [uuid]: [0, 1, 2].map((i) => ({
-        time: new Date(Date.now() - i * hours * 1800000).toISOString(),
-        cpu: [30, 70, 25][i],
-      })),
-    },
-  }),
+  'common:getRecords': ({ uuid, hours, type }) =>
+    type === 'ping'
+      ? {
+          tasks: [{ name: 'DNS', id: 1 }],
+          records: [0, -1, 54, 12].map((value, i) => ({
+            client: 'a',
+            task_id: 1,
+            time: new Date(Date.now() - (4 - i) * hours * 800000).toISOString(),
+            value,
+          })),
+        }
+      : {
+          records: {
+            [uuid]: [0, 1, 2].map((i) => ({
+              time: new Date(Date.now() - i * hours * 1800000).toISOString(),
+              cpu: [30, 70, 25][i],
+            })),
+          },
+        },
 }
 const server = await preview({
   preview: { host: '127.0.0.1', port: 4174, strictPort: true },
@@ -49,7 +70,14 @@ const server = await preview({
             return res.end(
               JSON.stringify({
                 status: 'success',
-                data: { sitename: '本地测试', theme_settings: { title: 'Local test', motion: false } },
+                data: {
+                  sitename: '本地测试',
+                  theme_settings: {
+                    title: 'Local test',
+                    customFooterHtml: '<b>测试页脚</b><script>throw 1</script>',
+                    motion: false,
+                  },
+                },
               }),
             )
           }

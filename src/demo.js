@@ -13,6 +13,8 @@ const data = [
 ]
 const clients = {},
   reports = {}
+const start = Date.now()
+const carriers = ['中国电信', '中国联通', '中国移动']
 data.forEach(([region, city, id, os, cpu_cores, ram, cpu, mem, disk, up, down, days], i) => {
   clients[id] = {
     uuid: id,
@@ -26,12 +28,20 @@ data.forEach(([region, city, id, os, cpu_cores, ram, cpu, mem, disk, up, down, d
     weight: i,
     disk_total: ram * 20 * GB,
     group: ['亚洲', '亚洲', '北美', '亚洲', '欧洲', '欧洲', '亚洲', '北美', '欧洲'][i],
+    currency: '¥',
+    price: [68, 49, 219, 38, 128, 50, 79, 98, 108][i],
+    billing_cycle: 30,
+    expired_at: new Date(start + [23, 13, 27, 8, 15, 18, 24, 12, 19][i] * 86400000).toISOString(),
     traffic_limit: 2048 * GB,
     traffic_limit_type: 'sum',
   }
   reports[id] = {
-    online: true,
+    online: i !== 2,
+    time: new Date(start - (i === 2 ? 1080000 : 0)).toISOString(),
     cpu,
+    load: cpu / 100,
+    load5: cpu / 110,
+    load15: cpu / 130,
     ram: (mem * ram * GB) / 100,
     disk: (disk * ram * GB) / 5,
     uptime: (days * 24 + 4 + i) * 3600,
@@ -39,13 +49,13 @@ data.forEach(([region, city, id, os, cpu_cores, ram, cpu, mem, disk, up, down, d
     net_out: up * MB,
     net_total_up: up * 90 * GB,
     net_total_down: down * 60 * GB,
-    ping: ['Cloudflare', 'Google DNS', 'Quad9'].map((name, k) => {
+    ping: carriers.map((name, k) => {
       const avg = 10 + ((i * 17 + k * 23) % 95)
       return { name, avg, latest: avg + 2, min: avg - 3, max: avg + 18, loss: i === 3 ? 0.2 : 0 }
     }),
   }
 })
-export function request(method, { uuid, hours }) {
+export function request(method, { uuid, hours, type }) {
   if (method === 'getNodes') return clients
   if (method === 'getNodesLatestStatus')
     return Object.fromEntries(
@@ -62,6 +72,30 @@ export function request(method, { uuid, hours }) {
         ]
       }),
     )
+  if (type === 'ping') {
+    const end = Date.now(),
+      from = end - hours * 3600000
+    const tasks = carriers.map((name, id) => ({ name, id }))
+    const records = []
+    Object.keys(reports).forEach((client, i) => {
+      if (uuid && client !== uuid) return
+      for (const { id } of tasks) {
+        for (let k = 0; k < 240; k++) {
+          const time = from + ((k + 0.5) * (end - from)) / 240
+          if (!reports[client].online && time > Date.parse(reports[client].time)) continue
+          const value = Math.round(
+            [45, 83, 216, 65, 177, 142, 68, 195, 157][i] +
+              id * 11 +
+              Math.sin(k / 13 + i) * 22 +
+              7 * Math.cos(k),
+          )
+          const lost = (k * 17 + i * 13 + id * 5) % 107 < (k > 68 && k < 92 ? 12 : i % 4)
+          records.push({ client, time: new Date(time).toISOString(), value: lost ? -1 : value, task_id: id })
+        }
+      }
+    })
+    return { tasks, records, from: new Date(from).toISOString(), to: new Date(end).toISOString() }
+  }
   const base = reports[uuid]
   return {
     records: {

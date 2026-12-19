@@ -12,7 +12,7 @@ export function bytes(value, speed = false) {
   if (!Number.isFinite(value) || value < 0) return '—'
   const exp = Math.min(5, Math.max(0, Math.floor(Math.log2(value || 1) / 10)))
   const n = value / 1024 ** exp
-  const number = n.toFixed(!exp || n >= 100 ? 0 : speed ? 2 : 1)
+  const number = n.toFixed(!exp || (speed && n >= 100) ? 0 : speed || exp >= 4 ? 2 : 1)
   return (
     (speed ? number : Number(number)) + ' ' + ['B', 'KB', 'MB', 'GB', 'TB', 'PB'][exp] + (speed ? '/s' : '')
   )
@@ -41,7 +41,11 @@ export function assemble(clients, reports) {
       const live = r.online ? r : {}
       const mem = r.ram_total || info.mem_total
       const disk = r.disk_total || info.disk_total
-      const traffic = usedTraffic(r.net_total_up, r.net_total_down, info.traffic_limit_type)
+      const traffic = usedTraffic(
+        r.net_total_up,
+        r.net_total_down,
+        info.traffic_limit > 0 ? info.traffic_limit_type : 'sum',
+      )
       return {
         ...info,
         uuid,
