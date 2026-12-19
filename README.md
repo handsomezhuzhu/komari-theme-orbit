@@ -2,14 +2,16 @@
 
 Orbit 是一个基于 Vue 3 和 Vite 的中文 Komari 主题。视觉参考 [The Content Architecture](https://www.contentarchitecture.dev/)，功能布局参考 [Komari Emerald](https://github.com/Tokinx/komari-theme-emerald)。
 
-![Orbit 演示数据预览](./preview.png)
+[在线体验 Komari Orbit](https://handsomezhuzhu.github.io/komari-theme-orbit/) · 使用 9 个模拟节点，可切换明暗模式、筛选地区和查看延迟历史。
+
+[![Komari Orbit 深色桌面版与浅色手机版预览，使用演示数据](./preview.png)](https://handsomezhuzhu.github.io/komari-theme-orbit/)
 
 ## 安装
 
 从 [GitHub Releases](https://github.com/handsomezhuzhu/komari-theme-orbit/releases/latest) 下载名为 `komari-theme-orbit-版本号.zip` 的主题包。GitHub 自动生成的 Source code 压缩包只包含源码。
 
 1. 登录 Komari 管理后台，进入「设置 → 主题管理」。
-2. 上传 `komari-theme-orbit-1.4.3.zip`，无需解压。选择并启用 Komari Orbit，刷新首页。
+2. 上传 `komari-theme-orbit-1.4.4.zip`，无需解压。选择并启用 Komari Orbit，刷新首页。
 3. 在 Orbit 设置中可更改标题、刷新间隔（默认 3 秒，范围 2–60 秒）、默认视图和地球动画。标题末尾由主题自动添加橙色句点。浏览器会记住用户切换的明暗模式和视图。若系统启用减少动态效果，地球默认暂停。
 
 ## 后台更新
@@ -52,7 +54,7 @@ npm ci
 npm run dev
 ```
 
-默认只在本地开发时使用 9 个模拟节点，页脚标明演示数据。生产包不包含演示模块。要在 PowerShell 中联调现有 Komari，可用以下命令启动开发服务，替换示例地址。该变量只决定开发代理，不会写入生产包。
+本地开发默认使用与在线预览相同的模拟节点，页脚标明演示数据。生产包不包含演示模块。要在 PowerShell 中联调现有 Komari，可用以下命令启动开发服务，替换示例地址。该变量只决定开发代理，不会写入生产包。
 
 ```powershell
 $env:KOMARI_URL = 'https://monitor.example.com'
@@ -68,6 +70,12 @@ node scripts/fixture.mjs
 ```
 
 构建脚本会将主题清单、预览图与 dist 目录压缩到项目根目录，校验资源引用、HTML 占位符和演示数据隔离。第三方授权文本位于 dist/NOTICE.txt。最后一条命令可选，在 http://127.0.0.1:4174/ 用本地接口样例检查生产构建，包含一台在线节点和一台离线节点。按 Ctrl+C 结束。单独执行 npm run preview 不提供后端。
+
+## GitHub Pages 预览
+
+推送到 `main` 或在该分支手动运行 `Theme checks` 后，GitHub Actions 会在测试和两种构建通过后部署预览。拉取请求只运行检查。预览使用浏览器内的模拟数据，无需配置 Komari 服务地址或密钥。
+
+本地运行 `npm run build:pages` 生成独立目录 `dist-pages/`，再运行 `npm run preview -- --outDir dist-pages` 查看。该目录与正式主题的 `dist/` 和 ZIP 安装包相互独立。
 
 ## 接口要求
 

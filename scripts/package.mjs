@@ -1,23 +1,11 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { zipSync, unzipSync } from 'fflate'
 import assert from 'node:assert/strict'
+import { notices } from './notices.mjs'
 
 const metadata = JSON.parse(readFileSync('komari-theme.json'))
 const zip = 'komari-theme-orbit-' + metadata.version + '.zip'
-const licenses = [
-  'vue',
-  'dompurify',
-  '@lucide/vue',
-  'flag-icons',
-  'world-atlas',
-  'country-json',
-  '@fontsource-variable/inter',
-  '@fontsource/ibm-plex-mono',
-]
-const notices = licenses.map((id) => id + '\n\n' + readFileSync('node_modules/' + id + '/LICENSE', 'utf8'))
-notices.push('Devicon via @iconify-json/devicon\n\n' + readFileSync('licenses/devicon.txt', 'utf8'))
-notices.push('Exchange rate snapshot · https://github.com/fawazahmed0/exchange-api · CC0-1.0')
-writeFileSync('dist/NOTICE.txt', notices.join('\n\n'))
+writeFileSync('dist/NOTICE.txt', notices)
 const files = [
   'komari-theme.json',
   metadata.preview,

@@ -6,11 +6,12 @@
     "url": "git+https://github.com/handsomezhuzhu/komari-theme-orbit.git"
   },
   "private": true,
-  "version": "1.4.3",
+  "version": "1.4.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/package.mjs",
+    "build:pages": "vite build --mode pages --base ./ --outDir dist-pages && node scripts/pages.mjs",
     "preview": "vite preview",
     "test": "node --test"
   },

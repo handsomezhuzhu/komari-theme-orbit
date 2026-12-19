@@ -30,10 +30,10 @@ const artwork = Object.fromEntries(
 )
 
 const target = process.env.KOMARI_URL
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, mode }) => ({
   plugins: [vue()],
   define: {
-    __DEMO__: JSON.stringify(!target && command === 'serve'),
+    __DEMO__: JSON.stringify(mode === 'pages' || (!target && command === 'serve')),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
     __THEME_VERSION__: JSON.stringify(require('./komari-theme.json').version),
     __OS_ICONS__: JSON.stringify(artwork),

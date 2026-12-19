@@ -2,7 +2,6 @@ import { ref, shallowRef, onMounted, onUnmounted } from 'vue'
 import { assemble, historyPoints } from './metrics'
 import { parsePingResponse } from './ping'
 
-const demo = __DEMO__ ? import('./demo') : null
 let id = 0
 async function read(url, init) {
   const response = await fetch(url, { signal: AbortSignal.timeout(12000), cache: 'no-store', ...init })
@@ -11,7 +10,7 @@ async function read(url, init) {
   return response.json()
 }
 async function rpc(method, params = {}) {
-  if (demo) return (await demo).request(method, params)
+  if (__DEMO__) return (await import('./demo')).request(method, params)
   const response = await read('/api/rpc2', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -37,7 +36,7 @@ export async function loadPings(uuid = '', hours = 1) {
 export function useMonitor() {
   const nodes = shallowRef([]),
     settings = ref({}),
-    settingsReady = ref(!!demo),
+    settingsReady = ref(__DEMO__),
     site = ref('Komari')
   const last = ref(null),
     error = ref(''),
@@ -95,7 +94,7 @@ export function useMonitor() {
     else refresh()
   }
   onMounted(() => {
-    if (!demo) {
+    if (!__DEMO__) {
       rpc('getVersion')
         .then((v) => (version.value = v))
         .catch(() => {})
