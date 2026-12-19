@@ -1,7 +1,12 @@
 {
   "name": "komari-theme-orbit",
+  "author": "handsomezhuzhu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/handsomezhuzhu/komari-theme-orbit.git"
+  },
   "private": true,
-  "version": "1.4.0",
+  "version": "1.4.1",
   "type": "module",
   "scripts": {
     "dev": "vite",

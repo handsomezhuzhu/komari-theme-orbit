@@ -9,8 +9,14 @@ Orbit 是一个基于 Vue 3 和 Vite 的中文 Komari 主题。视觉参考 [The
 从 [GitHub Releases](https://github.com/handsomezhuzhu/komari-theme-orbit/releases/latest) 下载名为 `komari-theme-orbit-版本号.zip` 的主题包。GitHub 自动生成的 Source code 压缩包只包含源码。
 
 1. 登录 Komari 管理后台，进入「设置 → 主题管理」。
-2. 上传 `komari-theme-orbit-1.4.0.zip`，无需解压。选择并启用 Komari Orbit，刷新首页。
+2. 上传 `komari-theme-orbit-1.4.1.zip`，无需解压。选择并启用 Komari Orbit，刷新首页。
 3. 在 Orbit 设置中可更改标题、刷新间隔（默认 3 秒，范围 2–60 秒）、默认视图和地球动画。标题末尾由主题自动添加橙色句点。浏览器会记住用户切换的明暗模式和视图。若系统启用减少动态效果，地球默认暂停。
+
+## 后台更新
+
+从 1.4.0 或更早版本升级时，请先上传一次新版 ZIP，或在「从 URL 导入」中填入 `https://github.com/handsomezhuzhu/komari-theme-orbit`，确认覆盖同名主题。旧版清单无法自动定位此仓库。
+
+从 1.4.1 起，可直接在「主题管理」中点击 Orbit 的「更新」。Komari 会读取本地清单中的仓库地址，下载最新正式 Release 的第一个附件。服务器需要能访问 GitHub API 和附件下载地址。
 
 ## ASCII 地球与筛选菜单
 
@@ -80,4 +86,4 @@ node scripts/fixture.mjs
 
 主分支为 `main`。建议在 `feat/功能名` 或 `fix/问题名` 分支开发，提交前运行 `npm test` 和 `npm run build`。推送到主分支或提交拉取请求后，GitHub Actions 会执行相同检查。
 
-发布时同步更新 `package.json`、`package-lock.json` 和 `komari-theme.json` 的版本号，补充 [更新记录](./CHANGELOG.md)，在通过检查的提交上创建 `vX.Y.Z` 标签。将构建得到的安装包作为同名 Release 的附件上传。依赖、构建目录和安装包均不纳入 Git 源码历史。
+发布时同步更新 `package.json`、`package-lock.json` 和 `komari-theme.json` 的版本号，补充 [更新记录](./CHANGELOG.md)，在通过检查的提交上创建 `vX.Y.Z` 标签。将构建得到的安装包作为同名 Release 的第一个附件上传。依赖、构建目录和安装包均不纳入 Git 源码历史。
