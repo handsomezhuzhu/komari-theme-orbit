@@ -1,0 +1,81 @@
+const MB = 1024 ** 2,
+  GB = MB * 1024
+const data = [
+  ['hk', '香港', 'HK-01', 'Debian 12', 4, 8, 18.6, 45.2, 32.8, 2.34, 8.72, 36],
+  ['jp', '东京', 'JP-01', 'Ubuntu 24.04', 2, 4, 8.4, 28.6, 54.1, 1.16, 3.42, 128],
+  ['us', '洛杉矶', 'US-01', 'Debian 12', 8, 16, 36.7, 62.3, 41.5, 5.48, 12.68, 65],
+  ['sg', '新加坡', 'SG-01', 'Alpine 3.20', 2, 2, 12.3, 37.5, 24.4, 0.52, 5.34, 87],
+  ['de', '法兰克福', 'DE-01', 'Debian 13', 4, 8, 24.1, 52.4, 18.2, 1.65, 4.38, 52],
+  ['gb', '伦敦', 'UK-01', 'Ubuntu 22.04', 4, 4, 5.6, 16.4, 38.6, 0.38, 1.24, 47],
+  ['kr', '首尔', 'KR-01', 'Rocky Linux 9', 2, 4, 21.8, 36.7, 47.8, 2.45, 3.24, 81],
+  ['ca', '多伦多', 'CA-01', 'Debian 12', 4, 8, 9.3, 18.5, 33.6, 0.45, 2.68, 19],
+  ['nl', '阿姆斯特丹', 'NL-01', 'Ubuntu 24.04', 8, 16, 26.1, 46.3, 35.8, 2.02, 3.64, 90],
+]
+const clients = {},
+  reports = {}
+data.forEach(([region, city, id, os, cpu_cores, ram, cpu, mem, disk, up, down, days], i) => {
+  clients[id] = {
+    uuid: id,
+    name: city + ' · ' + id,
+    region,
+    os,
+    cpu_cores,
+    mem_total: ram * GB,
+    cpu_name: i % 2 ? 'AMD EPYC 7B13' : 'Intel Xeon Platinum 8370C',
+    arch: 'x86_64',
+    weight: i,
+    disk_total: ram * 20 * GB,
+    group: ['亚洲', '亚洲', '北美', '亚洲', '欧洲', '欧洲', '亚洲', '北美', '欧洲'][i],
+    traffic_limit: 2048 * GB,
+    traffic_limit_type: 'sum',
+  }
+  reports[id] = {
+    online: true,
+    cpu,
+    ram: (mem * ram * GB) / 100,
+    disk: (disk * ram * GB) / 5,
+    uptime: (days * 24 + 4 + i) * 3600,
+    net_in: down * MB,
+    net_out: up * MB,
+    net_total_up: up * 90 * GB,
+    net_total_down: down * 60 * GB,
+    ping: ['Cloudflare', 'Google DNS', 'Quad9'].map((name, k) => {
+      const avg = 10 + ((i * 17 + k * 23) % 95)
+      return { name, avg, latest: avg + 2, min: avg - 3, max: avg + 18, loss: i === 3 ? 0.2 : 0 }
+    }),
+  }
+})
+export function request(method, { uuid, hours }) {
+  if (method === 'getNodes') return clients
+  if (method === 'getNodesLatestStatus')
+    return Object.fromEntries(
+      Object.entries(reports).map(([key, r], i) => {
+        const offset = Math.sin(Date.now() / 6300 + i) * 0.08
+        return [
+          key,
+          {
+            ...r,
+            cpu: r.cpu * (1 + offset),
+            net_in: r.net_in * (1 + offset),
+            net_out: r.net_out * (1 - offset),
+          },
+        ]
+      }),
+    )
+  const base = reports[uuid]
+  return {
+    records: {
+      [uuid]: Array.from({ length: 180 }, (_, i) => {
+        const wave = 1 + 0.28 * Math.sin(i * 0.19) + 0.23 * Math.cos(i * 0.82) + 0.31 * (Math.random() - 0.5)
+        return {
+          time: new Date(Date.now() - ((179 - i) * hours * 3600000) / 179).toISOString(),
+          cpu: base.cpu * wave,
+          ram: base.ram * (0.95 + wave * 0.06),
+          ram_total: clients[uuid].mem_total,
+          net_in: base.net_in * wave,
+          net_out: base.net_out * (2 - wave),
+        }
+      }),
+    },
+  }
+}

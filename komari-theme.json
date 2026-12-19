@@ -1,0 +1,25 @@
+{
+  "name": "Komari Orbit",
+  "short": "Orbit",
+  "description": "交互式 ASCII 地球与环形文字，按地区查看节点、网络与流量。",
+  "version": "1.2.0",
+  "author": "Orbit",
+  "url": "",
+  "preview": "preview.png",
+  "configuration": {
+    "type": "managed",
+    "name": "Orbit 设置",
+    "data": [
+      { "key": "title", "type": "string", "name": "概览标题", "default": "System Status" },
+      {
+        "key": "interval",
+        "type": "number",
+        "name": "刷新间隔（秒）",
+        "default": 3,
+        "help": "支持 2 至 60 秒"
+      },
+      { "key": "view", "type": "select", "name": "默认视图", "options": "grid,list", "default": "grid" },
+      { "key": "motion", "type": "switch", "name": "默认启用地球动画", "default": true }
+    ]
+  }
+}
