@@ -1,3 +1,4 @@
+import { manualRates, quote } from './rates.js'
 const day = 86400000
 const aliases = {
   $: 'USD',
@@ -6,6 +7,26 @@ const aliases = {
   '￥': 'CNY',
   RMB: 'CNY',
   人民币: 'CNY',
+  元: 'CNY',
+  'CN¥': 'CNY',
+  'CN￥': 'CNY',
+  美元: 'USD',
+  美金: 'USD',
+  港币: 'HKD',
+  港元: 'HKD',
+  台币: 'TWD',
+  新台币: 'TWD',
+  日元: 'JPY',
+  日圆: 'JPY',
+  欧元: 'EUR',
+  英镑: 'GBP',
+  '₩': 'KRW',
+  '₽': 'RUB',
+  '₹': 'INR',
+  CA$: 'CAD',
+  AU$: 'AUD',
+  S$: 'SGD',
+  'JP￥': 'JPY',
   '€': 'EUR',
   '£': 'GBP',
   HK$: 'HKD',
@@ -66,31 +87,38 @@ export function sum(nodes, get) {
   }
   return result
 }
-export function overview(nodes, now, rateText = '') {
+export function overview(nodes, now, rateText = '', table) {
   const live = nodes.filter((n) => n.online)
-  const rates = new Map()
-  for (const item of String(rateText).split(/[,，\s]+/)) {
-    const [name, rate] = item.split('=')
-    if (name && Number.isFinite(+rate) && +rate > 0) rates.set(name.toUpperCase(), +rate)
-  }
-  const totals = new Map()
+  const manual = manualRates(rateText)
+  const sources = new Set(),
+    missing = new Set()
+  let remainingCny = null,
+    needsRates = false
   for (const node of nodes) {
-    let { remaining, currency, symbol } = billing(node, now)
+    const { remaining, currency } = billing(node, now)
     if (remaining === null || Number(node.price) === -1) continue
-    if (currency !== 'CNY' && rates.has(currency)) {
-      remaining *= rates.get(currency)
-      currency = 'CNY'
-      symbol = '¥'
+    if (remaining === 0) {
+      remainingCny ??= 0
+      continue
     }
-    const value = (totals.get(currency)?.value || 0) + remaining
-    totals.set(currency, { currency, symbol, value })
+    if (currency !== 'CNY' && !manual.has(currency)) needsRates = true
+    const fx = quote(currency, manual, table)
+    if (!fx) {
+      missing.add(currency)
+      continue
+    }
+    if (fx.source) sources.add(fx.source)
+    remainingCny = (remainingCny ?? 0) + remaining * fx.rate
   }
   return {
     memory: sum(live, (n) => n.report.ram),
     memTotal: sum(nodes, (n) => n.mem),
     disk: sum(live, (n) => n.report.disk),
     diskTotal: sum(nodes, (n) => n.disk),
-    values: [...totals.values()].map((t) => ({ amount: t.symbol + t.value.toFixed(2), unit: t.currency })),
+    remainingCny,
+    needsRates,
+    sources: [...sources],
+    missing: [...missing],
     traffic: sum(
       nodes.flatMap((n) => [n.report.net_total_up, n.report.net_total_down]),
       (v) => v,

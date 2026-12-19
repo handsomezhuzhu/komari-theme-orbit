@@ -15,7 +15,8 @@ const licenses = [
   '@fontsource/ibm-plex-mono',
 ]
 const notices = licenses.map((id) => id + '\n\n' + readFileSync('node_modules/' + id + '/LICENSE', 'utf8'))
-notices.push('Devicon via @iconify-json/devicon\n\n'+readFileSync('licenses/devicon.txt','utf8'))
+notices.push('Devicon via @iconify-json/devicon\n\n' + readFileSync('licenses/devicon.txt', 'utf8'))
+notices.push('Exchange rate snapshot · https://github.com/fawazahmed0/exchange-api · CC0-1.0')
 writeFileSync('dist/NOTICE.txt', notices.join('\n\n'))
 const files = [
   'komari-theme.json',

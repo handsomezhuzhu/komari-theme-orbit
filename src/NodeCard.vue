@@ -1,9 +1,10 @@
 <script setup>
 import { computed } from 'vue'
 import { ChevronDown, ChevronUp } from '@lucide/vue'
-import { bytes, percent, pct, uptime } from './metrics'
+import Roll from './Roll.vue'
+import { bytes, percent, uptime } from './metrics'
 import { billing, elapsed } from './summary'
-import { targets, tone, pingText } from './ping'
+import { targets, tone } from './ping'
 import Flag from './Flag.vue'
 import PingStrips from './PingStrips.vue'
 
@@ -28,16 +29,15 @@ const modes = { sum: '双向合计', max: '取较大值', min: '取较小值', u
 const metrics = computed(() => {
   const n = props.node,
     r = n.report
-  const load = [r.load, r.load5, r.load15].map((v) => (Number.isFinite(v) ? v.toFixed(2) : '—')).join(', ')
   const limited = n.traffic_limit > 0
   return [
-    ['CPU', n.cpu, n.online ? load : '—', '系统负载 · 1 / 5 / 15 分钟'],
-    ['内存', n.memory, bytes(n.online ? r.ram : null) + ' / ' + bytes(n.mem)],
-    ['硬盘', n.storage, bytes(n.online ? r.disk : null) + ' / ' + bytes(n.disk)],
+    ['CPU', n.cpu, null, '系统负载 · 1 / 5 / 15 分钟'],
+    ['内存', n.memory, { used: n.online ? r.ram : null, total: bytes(n.mem) }],
+    ['硬盘', n.storage, { used: n.online ? r.disk : null, total: bytes(n.disk) }],
     [
       '流量',
       limited ? percent(n.traffic, n.traffic_limit) : Number.isFinite(n.traffic) ? 0 : null,
-      bytes(n.traffic) + ' / ' + (limited ? bytes(n.traffic_limit) : '∞'),
+      { used: n.traffic, total: limited ? bytes(n.traffic_limit) : '∞' },
       limited ? modes[n.traffic_limit_type] || '取较大值' : '不限流量 · 双向合计',
     ],
   ]
@@ -58,20 +58,28 @@ const metrics = computed(() => {
     <div class="resources">
       <div v-for="[label, value, info, hint] in metrics" :key="label" :title="hint">
         <div class="pair">
-          {{ label }}<b>{{ pct(value) }}</b>
+          {{ label }}<b><Roll kind="pct" :value="value" /></b>
         </div>
         <div class="track">
           <i :style="{ width: Math.max(0, Math.min(100, value || 0)) + '%' }" :class="{ hot: value >= 80 }" />
         </div>
-        <div class="data">{{ info }}</div>
+        <div class="data">
+          <template v-if="info"><Roll kind="bytes" :value="info.used" /> / {{ info.total }}</template>
+          <template v-else-if="node.online"
+            ><template v-for="(key, i) in ['load', 'load5', 'load15']" :key="key"
+              ><template v-if="i">, </template><Roll kind="load" :value="node.report[key]" /></template
+          ></template>
+          <template v-else>—</template>
+        </div>
       </div>
     </div>
     <div class="lines">
       <div class="row">
         <span>速率</span
         ><template v-if="node.online">
-          <span class="up"><ChevronUp :size="14" />{{ bytes(node.up, true) }}</span>
-          <span class="down"><ChevronDown :size="14" />{{ bytes(node.down, true) }}</span></template
+          <span class="up"><ChevronUp :size="14" /><Roll kind="speed" :value="node.up" /></span>
+          <span class="down"
+            ><ChevronDown :size="14" /><Roll kind="speed" :value="node.down" /></span></template
         ><template v-else>—</template>
       </div>
       <div class="row" v-if="node.online"><span>在线</span>{{ uptime(node.uptime) }}</div>
@@ -93,8 +101,8 @@ const metrics = computed(() => {
             <template v-if="i"> · </template>
             <b :class="p.latest < 0 ? 'bad' : tone('latency', p.latest)" :title="p.name"
               ><small v-if="!probes.triple">{{ p.name }}</small
-              >{{ pingText(p.latest) }}</b
-            >
+              ><Roll kind="ping" :value="p.latest"
+            /></b>
           </template>
         </template>
         <template v-else>{{ !node.online ? '—' : pingError ? '历史加载失败' : '暂无数据' }}</template>

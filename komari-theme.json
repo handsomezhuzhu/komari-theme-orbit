@@ -2,7 +2,7 @@
   "name": "Komari Orbit",
   "short": "Orbit",
   "description": "交互式 ASCII 地球与环形文字，按地区查看节点、网络与流量。",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "author": "handsomezhuzhu",
   "url": "https://github.com/handsomezhuzhu",
   "preview": "preview.png",
@@ -21,11 +21,18 @@
       { "key": "view", "type": "select", "name": "默认视图", "options": "grid,list", "default": "grid" },
       { "key": "motion", "type": "switch", "name": "默认启用地球动画", "default": true },
       {
+        "key": "liveRates",
+        "type": "switch",
+        "name": "自动更新人民币汇率",
+        "default": true,
+        "help": "需要换汇时从公开数据源读取日汇率。关闭后使用内置参考汇率，手动填写的汇率始终优先。"
+      },
+      {
         "key": "rates",
         "type": "string",
         "name": "外币兑人民币汇率",
         "default": "",
-        "help": "选填，每单位外币对应的人民币金额，格式 USD=数值,EUR=数值。没有汇率时按原币显示。"
+        "help": "选填，每单位外币对应的人民币金额，格式 USD=数值,EUR=数值。未填的币种使用自动或内置汇率。"
       },
       {
         "key": "icp",

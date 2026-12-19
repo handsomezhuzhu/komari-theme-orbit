@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import Roll from './Roll.vue'
 import { pct } from './metrics'
 import { tone, pingText } from './ping'
 const props = defineProps({ summary: Object, detail: Boolean, failed: Boolean })
@@ -52,9 +53,13 @@ function focusBin(index) {
     <div v-for="(label, key) in labels" :key="key">
       <div class="pair">
         {{ label
-        }}<strong>{{
-          key === 'loss' ? pct(summary?.loss) : pingText(summary?.latency, summary?.count)
-        }}</strong>
+        }}<strong
+          ><Roll v-if="key === 'loss'" kind="pct" :value="summary?.loss" /><Roll
+            v-else
+            kind="ping"
+            :value="summary?.latency"
+            :placeholder="summary?.count ? '超时' : '—'"
+        /></strong>
       </div>
       <div class="strip" :aria-label="label + '历史'">
         <i

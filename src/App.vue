@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, shallowRef, computed, onMounted, onUnmounted, watch } from 'vue'
 import {
   Settings,
   MemoryStick,
@@ -21,7 +21,8 @@ import DOMPurify from 'dompurify'
 import { filings } from './filings'
 import { overview } from './summary'
 import { useMonitor } from './api'
-import { bytes } from './metrics'
+import Roll from './Roll.vue'
+import { cachedRates, fetchRates } from './rates'
 import Globe from './Globe.vue'
 import { regionName, regionCode, cluster } from './geography'
 import NodeCard from './NodeCard.vue'
@@ -29,7 +30,8 @@ import Detail from './Detail.vue'
 import FilterMenu from './FilterMenu.vue'
 
 const demo = __DEMO__ ? 'ORBIT / 演示数据' : ''
-const { nodes, site, settings, last, busy, error, refresh, version, pings, pingError } = useMonitor()
+const { nodes, site, settings, settingsReady, last, busy, error, refresh, version, pings, pingError } =
+  useMonitor()
 const themeVersion = __THEME_VERSION__
 const built = new Date(__BUILD_TIME__).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
 const footer = computed(() =>
@@ -105,27 +107,49 @@ const shown = computed(() =>
   ),
 )
 const now = computed(() => last.value?.getTime() || Date.now())
+const quotes = shallowRef(cachedRates())
+const totals = computed(() =>
+  overview(
+    nodes.value,
+    now.value,
+    settings.value.rates,
+    settings.value.liveRates === false ? undefined : quotes.value,
+  ),
+)
+let retryAt = 0
+watch(
+  () => [settingsReady.value, totals.value.needsRates, now.value, hideCost.value],
+  async () => {
+    if (
+      !settingsReady.value ||
+      !totals.value.needsRates ||
+      settings.value.liveRates === false ||
+      hideCost.value ||
+      Date.now() < retryAt
+    )
+      return
+    retryAt = Date.now() + 3600000
+    quotes.value = await fetchRates()
+  },
+)
 const stats = computed(() => {
-  const data = overview(nodes.value, now.value, settings.value.rates)
-  function stat(icon, label, value, total, speed = false) {
-    const [amount, unit = ''] = bytes(value, speed).split(' ')
-    return {
-      icon,
-      label,
-      lines: [{ amount, unit: unit + (total !== undefined ? ' / ' + bytes(total) : '') }],
-    }
-  }
+  const d = totals.value
+  const note = ['按费用、周期和到期时间估算', ...d.sources]
+  if (d.missing.length) note.push('缺少汇率，未计入 ' + d.missing.join('、'))
   return [
-    stat(MemoryStick, '内存用量', data.memory, data.memTotal),
+    { icon: MemoryStick, label: '内存用量', value: d.memory, total: d.memTotal, kind: 'bytes' },
     {
       icon: Wallet,
       label: '剩余价值',
-      lines: hideCost.value ? [{ amount: '••••' }] : data.values.length ? data.values : [{ amount: '—' }],
+      value: d.remainingCny,
+      kind: 'cny',
+      hint: hideCost.value ? '' : note.join(' · '),
+      partial: d.missing.length && !hideCost.value,
     },
-    stat(ArrowUp, '实时上行', data.up, undefined, true),
-    stat(HardDrive, '硬盘用量', data.disk, data.diskTotal),
-    stat(ArrowLeftRight, '累计流量', data.traffic),
-    stat(ArrowDown, '实时下行', data.down, undefined, true),
+    { icon: ArrowUp, label: '实时上行', value: d.up, kind: 'speed' },
+    { icon: HardDrive, label: '硬盘用量', value: d.disk, total: d.diskTotal, kind: 'bytes' },
+    { icon: ArrowLeftRight, label: '累计流量', value: d.traffic, kind: 'bytes' },
+    { icon: ArrowDown, label: '实时下行', value: d.down, kind: 'speed' },
   ]
 })
 const current = ref(null)
@@ -199,22 +223,23 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
             {{ settings.title || 'System Status' }}<em>.</em>
           </h1>
           <div class="health" v-if="last">
-            <i class="dot"></i>{{ online.length }} 在线 <i class="dot" :class="{ lost: offline }"></i
-            >{{ offline }} 离线
+            <i class="dot"></i><Roll :value="online.length" />在线
+            <i class="dot" :class="{ lost: offline }"></i><Roll :value="offline" />离线
           </div>
           <span v-else class="health">{{ error || '正在连接' }}</span>
         </div>
         <div class="stats">
           <div
             class="stat"
-            v-for="{ icon, label, lines } in stats"
+            v-for="{ icon, label, kind, value, total, hint, partial } in stats"
             :key="label"
-            :title="label === '剩余价值' ? '按计费周期、费用及到期时间估算，仅统计可计算的节点' : ''"
+            :title="hint"
           >
-            <div><component :is="icon" :size="15" />{{ label }}</div>
-            <strong v-for="line in lines" :key="line.unit" :class="{ multi: lines.length > 1 }"
-              >{{ line.amount }} <small>{{ line.unit }}</small></strong
-            >
+            <div><component :is="icon" :size="15" />{{ label }}<small v-if="partial">缺汇率</small></div>
+            <strong
+              ><template v-if="kind === 'cny' && hideCost">••••</template
+              ><Roll v-else large :kind="kind" :value="value" :total="total"
+            /></strong>
           </div>
         </div>
       </div>

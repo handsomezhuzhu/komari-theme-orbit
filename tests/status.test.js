@@ -73,7 +73,10 @@ test('aggregate live usage vs all capacities and cumulative transfers', () => {
     traffic: 63,
     up: 14,
     down: 10,
-    values: [],
+    remainingCny: null,
+    needsRates: false,
+    sources: [],
+    missing: [],
   })
   assert.equal(nodes[0].traffic, 53)
   assert.equal(overview([], now).memory, null)
@@ -83,11 +86,10 @@ test('aggregate live usage vs all capacities and cumulative transfers', () => {
 test('remaining value excludes unknown costs and supports explicit currency conversion', () => {
   const n = { report: {}, price: 30, billing_cycle: 30, currency: '$', expired_at: hours(24 * 13) }
   const list = [n, { ...n, currency: '¥' }, { ...n, price: -1 }, { ...n, expired_at: null }]
-  assert.deepEqual(overview(list, now).values, [
-    { amount: '$13.00', unit: 'USD' },
-    { amount: '¥13.00', unit: 'CNY' },
-  ])
-  assert.deepEqual(overview(list, now, 'USD=7').values, [{ amount: '¥104.00', unit: 'CNY' }])
+  const table = { date: '2026-12-19', cny: { usd: 0.125 } }
+  assert.equal(overview(list, now, '', table).remainingCny, 117)
+  assert.equal(overview(list, now, 'USD=7', table).remainingCny, 104)
+  assert.equal(overview(list, now, 'USD=7', table).needsRates, false)
   assert.equal(billing(n, now).expiry, '+13天')
   assert.equal(billing({ ...n, expired_at: hours(-1) }, now).remaining, 0)
   assert.equal(billing({ ...n, price: -1 }, now).fee, '免费')

@@ -37,6 +37,7 @@ export async function loadPings(uuid = '', hours = 1) {
 export function useMonitor() {
   const nodes = shallowRef([]),
     settings = ref({}),
+    settingsReady = ref(!!demo),
     site = ref('Komari')
   const last = ref(null),
     error = ref(''),
@@ -104,6 +105,7 @@ export function useMonitor() {
           settings.value = data.theme_settings || {}
         })
         .catch(() => {})
+        .finally(() => (settingsReady.value = true))
     }
     refresh()
     document.addEventListener('visibilitychange', onVisibility)
@@ -113,5 +115,5 @@ export function useMonitor() {
     clearTimeout(timer)
     document.removeEventListener('visibilitychange', onVisibility)
   })
-  return { nodes, site, settings, last, busy, error, refresh, version, pings, pingError }
+  return { nodes, site, settings, settingsReady, last, busy, error, refresh, version, pings, pingError }
 }
