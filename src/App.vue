@@ -9,6 +9,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
+  ChevronDown,
   LayoutGrid,
   List,
   Moon,
@@ -35,6 +36,13 @@ const { nodes, site, settings, settingsReady, last, busy, error, refresh, versio
   useMonitor()
 const themeVersion = __THEME_VERSION__
 const built = new Date(__BUILD_TIME__).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+const buildInfo = '构建于 ' + built + ' (UTC+8)'
+const serverVersion = computed(() =>
+  [version.value?.version, version.value?.hash?.slice(0, 7)].filter(Boolean).join(' '),
+)
+function revealBuild(event) {
+  if (event.target.open) event.target.scrollIntoView({ block: 'nearest' })
+}
 const footer = computed(() =>
   DOMPurify.sanitize(String(settings.value.customFooterHtml || ''), {
     ALLOWED_TAGS: ['a', 'span', 'br', 'p', 'strong', 'b', 'em'],
@@ -197,7 +205,7 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
                 <rect width="2.95" height="5" fill="currentColor" />
               </pattern>
             </defs>
-            <path fill="url(#logo)" d="M0 0h32v11L18 18 12 32H0zM32 15v17H16l5-11z" />
+            <path id="orbit-mark" fill="url(#logo)" d="M0 0h32v11L18 18 12 32H0zM32 15v17H16l5-11z" />
           </svg>
           <span :title="site">{{ site }}</span>
         </div>
@@ -318,13 +326,24 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
     </section>
     <footer class="km-footer">
       <div class="credits">
-        <a class="author" href="https://github.com/handsomezhuzhu" target="_blank" rel="noopener noreferrer">
-          Orbit v{{ themeVersion }} · GitHub @handsomezhuzhu <ArrowUpRight :size="14" />
-        </a>
-        <span
-          >Powered by Komari Monitor
-          <span v-if="version?.version">{{ version.version }} {{ version.hash?.slice(0, 7) }}</span></span
+        <a
+          class="author"
+          href="https://github.com/handsomezhuzhu"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Orbit 作者 @handsomezhuzhu 的 GitHub 主页"
         >
+          <svg class="footer-mark" viewBox="0 0 32 32" width="16" height="16" aria-hidden="true">
+            <use href="#orbit-mark" />
+          </svg>
+          <span
+            >Orbit <span class="theme-version">v{{ themeVersion }}</span></span
+          >
+          <span class="credit-divider" aria-hidden="true">·</span>
+          <span><span class="desktop-only">GitHub </span>@handsomezhuzhu</span>
+          <ArrowUpRight :size="14" />
+        </a>
+        <span class="desktop-only">Powered by Komari Monitor {{ serverVersion }}</span>
       </div>
       <div class="footer-meta">
         <div class="filings" v-if="records.length">
@@ -335,14 +354,19 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
             target="_blank"
             rel="noopener noreferrer"
           >
-              <img v-if="item.badge" :src="policeBadge" alt="" width="18" height="20" />
-              {{ item.label }}
-            </a>
+            <img v-if="item.badge" :src="policeBadge" alt="" width="18" height="20" />
+            <span>{{ item.label }}</span>
+          </a>
         </div>
         <div v-if="footer" class="custom-footer" v-html="footer"></div>
         <span v-if="demo">{{ demo }}</span>
-        <span>构建于 {{ built }} (UTC+8)</span>
+        <span class="desktop-only">{{ buildInfo }}</span>
       </div>
+      <details class="mobile-build" @toggle="revealBuild">
+        <summary>Powered by Komari Monitor <ChevronDown :size="14" aria-hidden="true" /></summary>
+        <div v-if="serverVersion">Komari {{ serverVersion }}</div>
+        <div>{{ buildInfo }}</div>
+      </details>
     </footer>
     <dialog ref="preferences" aria-label="显示设置" class="preferences" @click.self="preferences.close()">
       <article>

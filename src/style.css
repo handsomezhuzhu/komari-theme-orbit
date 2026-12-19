@@ -566,6 +566,10 @@ h3 {
   font-weight: 550;
   width: fit-content;
 }
+.footer-mark,
+.mobile-build {
+  display: none;
+}
 .filings {
   display: flex;
   flex-wrap: wrap;
@@ -745,22 +749,94 @@ h3 {
     margin-top: 15px;
     gap: 12px;
   }
-  footer {
-    font-size: 11px;
+  .km-footer {
     flex-direction: column;
+    gap: 6px;
+    padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
     text-align: center;
+    font:
+      12px/1.5 Inter,
+      'PingFang SC',
+      'Microsoft YaHei',
+      sans-serif;
+  }
+  .km-footer .desktop-only {
+    display: none;
   }
   .credits,
   .footer-meta {
+    width: 100%;
     justify-items: center;
     text-align: center;
   }
-  .filings {
-    justify-content: center;
-    flex-direction: column;
+  .footer-meta {
+    display: contents;
   }
   .author {
+    min-height: 32px;
+    max-width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0 5px;
+    font-size: 13px;
+  }
+  .footer-mark {
+    display: block;
+    margin-right: 2px;
+  }
+  .theme-version,
+  .credit-divider {
+    color: var(--muted);
+    font: 12px var(--mono);
+  }
+  .credit-divider {
+    margin: 0 3px;
+  }
+  .filings {
+    justify-content: center;
+    align-items: center;
+    max-width: 100%;
+    gap: 0 18px;
+  }
+  .filings a {
+    justify-content: center;
+    min-height: 29px;
     font-size: 12px;
+    color: color-mix(in srgb, var(--ink) 25%, var(--muted));
+  }
+  .filings a:hover {
+    color: var(--orange);
+  }
+  .filings img {
+    width: 15px;
+    height: auto;
+  }
+  .filings a,
+  .custom-footer {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .mobile-build {
+    display: block;
+    font: 11px/1.8 var(--mono);
+  }
+  .mobile-build summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 32px;
+    cursor: pointer;
+    list-style: none;
+    font:
+      12px Inter,
+      sans-serif;
+  }
+  .mobile-build summary::-webkit-details-marker {
+    display: none;
+  }
+  .mobile-build[open] svg {
+    transform: rotate(180deg);
   }
 
   article {
