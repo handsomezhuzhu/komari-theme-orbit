@@ -18,6 +18,7 @@ import {
   X,
 } from '@lucide/vue'
 import DOMPurify from 'dompurify'
+import { filings } from './filings'
 import { overview } from './summary'
 import { useMonitor } from './api'
 import { bytes } from './metrics'
@@ -37,6 +38,7 @@ const footer = computed(() =>
     ALLOWED_ATTR: ['href', 'title'],
   }),
 )
+const records = computed(() => filings(settings.value, footer.value))
 const preferences = ref()
 function preference(key) {
   const value = ref(localStorage.getItem('orbit.' + key) === 'true')
@@ -268,7 +270,7 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
       <div class="notice" v-if="error" role="alert">
         {{ error }}{{ last ? '，当前显示上次更新的数据' : '' }}
         <button @click="refresh()" :disabled="busy">{{ busy ? '连接中…' : '重新连接' }}</button>
-        <a href="/admin" v-if="!demo">登录</a>
+        <a href="/admin" v-if="!demo && error.startsWith('请先')">登录</a>
       </div>
       <div class="cards" :class="layout" v-if="shown.length">
         <NodeCard
@@ -289,14 +291,30 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
       </div>
     </section>
     <footer class="km-footer">
-      <div v-if="footer" class="custom-footer" v-html="footer"></div>
-      <a href="https://github.com/komari-monitor/komari" target="_blank" rel="noopener"
-        >Powered by Komari Monitor
-        <span v-if="version?.version">{{ version.version }} {{ version.hash?.slice(0, 7) }}</span></a
-      >
-      <span>Orbit v{{ themeVersion }} · 构建于 {{ built }} (UTC+8)</span>
-      <span v-if="demo">{{ demo }}</span>
-      <a v-else href="/admin">管理后台 <ArrowUpRight :size="14" /></a>
+      <div class="credits">
+        <a class="author" href="https://github.com/handsomezhuzhu" target="_blank" rel="noopener noreferrer">
+          Orbit v{{ themeVersion }} · GitHub @handsomezhuzhu <ArrowUpRight :size="14" />
+        </a>
+        <span
+          >Powered by Komari Monitor
+          <span v-if="version?.version">{{ version.version }} {{ version.hash?.slice(0, 7) }}</span></span
+        >
+      </div>
+      <div class="footer-meta">
+        <div class="filings" v-if="records.length">
+          <a
+            v-for="item in records"
+            :key="item.href"
+            :href="item.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            >{{ item.label }}</a
+          >
+        </div>
+        <div v-if="footer" class="custom-footer" v-html="footer"></div>
+        <span v-if="demo">{{ demo }}</span>
+        <span>构建于 {{ built }} (UTC+8)</span>
+      </div>
     </footer>
     <dialog ref="preferences" aria-label="显示设置" class="preferences" @click.self="preferences.close()">
       <article>

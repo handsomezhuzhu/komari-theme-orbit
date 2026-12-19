@@ -2,9 +2,9 @@
   "name": "Komari Orbit",
   "short": "Orbit",
   "description": "交互式 ASCII 地球与环形文字，按地区查看节点、网络与流量。",
-  "version": "1.3.0",
-  "author": "Orbit",
-  "url": "",
+  "version": "1.3.1",
+  "author": "handsomezhuzhu",
+  "url": "https://github.com/handsomezhuzhu",
   "preview": "preview.png",
   "configuration": {
     "type": "managed",
@@ -26,6 +26,20 @@
         "name": "外币兑人民币汇率",
         "default": "",
         "help": "选填，每单位外币对应的人民币金额，格式 USD=数值,EUR=数值。没有汇率时按原币显示。"
+      },
+      {
+        "key": "icp",
+        "type": "string",
+        "name": "ICP 备案号",
+        "default": "",
+        "help": "选填，填写完整备案号，留空不显示。"
+      },
+      {
+        "key": "policeBeian",
+        "type": "string",
+        "name": "公安联网备案号",
+        "default": "",
+        "help": "选填，填写含地区前缀的完整备案号，留空不显示。"
       },
       {
         "key": "customFooterHtml",

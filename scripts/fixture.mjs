@@ -74,6 +74,8 @@ const server = await preview({
                   sitename: '本地测试',
                   theme_settings: {
                     title: 'Local test',
+                    icp: '测试 ICP 备案号',
+                    policeBeian: '测试公网安备 00000000000000 号',
                     customFooterHtml: '<b>测试页脚</b><script>throw 1</script>',
                     motion: false,
                   },
