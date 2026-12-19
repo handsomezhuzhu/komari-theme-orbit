@@ -19,6 +19,7 @@ import {
 } from '@lucide/vue'
 import DOMPurify from 'dompurify'
 import { filings } from './filings'
+import policeBadge from './police-filing.png?inline'
 import { overview } from './summary'
 import { useMonitor } from './api'
 import Roll from './Roll.vue'
@@ -333,8 +334,10 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
             :href="item.href"
             target="_blank"
             rel="noopener noreferrer"
-            >{{ item.label }}</a
           >
+              <img v-if="item.badge" :src="policeBadge" alt="" width="18" height="20" />
+              {{ item.label }}
+            </a>
         </div>
         <div v-if="footer" class="custom-footer" v-html="footer"></div>
         <span v-if="demo">{{ demo }}</span>

@@ -12,9 +12,9 @@ test('filings render independently with fixed query destinations', () => {
   const policeBeian = '测试公网安备 00000000000000 号'
   assert.deepEqual(filings({ icp: ' ' + icp + ' ' }), [{ label: icp, href: 'https://beian.miit.gov.cn/' }])
   assert.deepEqual(filings({ policeBeian }), [
-    { label: policeBeian, href: 'https://beian.mps.gov.cn/#/query/webSearch?code=00000000000000' },
+    { badge: true, label: policeBeian, href: 'https://beian.mps.gov.cn/#/query/webSearch?code=00000000000000' },
   ])
-  assert.equal(filings({ icp, policeBeian }).length, 2)
+  assert.deepEqual(filings({ icp, policeBeian }).map((item) => !!item.badge), [false, true])
   assert.deepEqual(
     filings({ icp, policeBeian }, '<a>' + icp + '</a><p>' + policeBeian.replaceAll(' ', '&nbsp;') + '</p>'),
     [],

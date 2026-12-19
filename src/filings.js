@@ -7,6 +7,10 @@ export function filings(settings, custom = '') {
   const code = police.replace(/\D/g, '')
   return [
     { label: icp, href: 'https://beian.miit.gov.cn/' },
-    { label: police, href: 'https://beian.mps.gov.cn/#/query/webSearch' + (code ? '?code=' + code : '') },
+    {
+      badge: true,
+      label: police,
+      href: 'https://beian.mps.gov.cn/#/query/webSearch' + (code ? '?code=' + code : ''),
+    },
   ].filter(({ label }) => label && !visible.includes(label.replace(/\s/g, '')))
 }

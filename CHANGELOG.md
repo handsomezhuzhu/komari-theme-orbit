@@ -1,5 +1,9 @@
 # Komari Orbit 更新记录
 
+## 1.4.2
+
+- 公安联网备案号前显示随主题打包的备案图标，图标与编号共用公安备案查询链接。未填写时一起隐藏。
+
 ## 1.4.1
 
 - 修正主题清单的更新地址，指向 `handsomezhuzhu/komari-theme-orbit` 仓库。作者为 `handsomezhuzhu`，页脚仍指向个人主页。

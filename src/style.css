@@ -572,6 +572,12 @@ h3 {
   gap: 4px 16px;
   justify-content: end;
 }
+.filings a {
+  gap: 6px;
+}
+.filings img {
+  flex: none;
+}
 .filings a,
 .custom-footer {
   font:
