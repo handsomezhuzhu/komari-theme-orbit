@@ -1,20 +1,24 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import {
-  Activity,
+  Settings,
+  MemoryStick,
+  HardDrive,
+  Wallet,
+  ArrowLeftRight,
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
-  ChartNoAxesColumn,
   LayoutGrid,
   List,
   Moon,
   RefreshCw,
   Search,
-  Server,
   Sun,
   X,
 } from '@lucide/vue'
+import DOMPurify from 'dompurify'
+import { overview } from './summary'
 import { useMonitor } from './api'
 import { bytes } from './metrics'
 import Globe from './Globe.vue'
@@ -24,14 +28,24 @@ import Detail from './Detail.vue'
 import FilterMenu from './FilterMenu.vue'
 
 const demo = __DEMO__ ? 'ORBIT / 演示数据' : ''
-const { nodes, site, settings, last, busy, error, refresh } = useMonitor()
-const tabs = [
-  ['nodes', '节点总览', Server],
-  ['network', '网络监测', Activity],
-  ['traffic', '流量统计', ChartNoAxesColumn],
-]
-const tab = ref('nodes'),
-  query = ref(''),
+const { nodes, site, settings, last, busy, error, refresh, version, pings, pingError } = useMonitor()
+const themeVersion = __THEME_VERSION__
+const built = new Date(__BUILD_TIME__).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+const footer = computed(() =>
+  DOMPurify.sanitize(String(settings.value.customFooterHtml || ''), {
+    ALLOWED_TAGS: ['a', 'span', 'br', 'p', 'strong', 'b', 'em'],
+    ALLOWED_ATTR: ['href', 'title'],
+  }),
+)
+const preferences = ref()
+function preference(key) {
+  const value = ref(localStorage.getItem('orbit.' + key) === 'true')
+  watch(value, (v) => localStorage.setItem('orbit.' + key, String(v)))
+  return value
+}
+const onlyLive = preference('online'),
+  hideCost = preference('hideCost')
+const query = ref(''),
   group = ref(''),
   input = ref(null)
 const mode = localStorage.getItem('appearance')
@@ -76,20 +90,10 @@ const places = computed(() => [
   ...regions.value.map((r) => ({ ...r, value: r.code })),
 ])
 const offline = computed(() => nodes.value.length - online.value.length)
-const status = computed(
-  () =>
-    error.value ||
-    (!last.value
-      ? '正在连接'
-      : !nodes.value.length
-        ? '暂无监控节点'
-        : offline.value
-          ? offline.value + ' 个节点离线'
-          : '所有节点运行正常'),
-)
 const shown = computed(() =>
   nodes.value.filter(
     (n) =>
+      (!onlyLive.value || n.online) &&
       (!group.value || n.group === group.value) &&
       (!region.value || regionCode(n) === region.value) &&
       [n.name, n.code, regionName(n.code), n.group, n.tags, n.os]
@@ -98,25 +102,41 @@ const shown = computed(() =>
         .includes(query.value.trim().toLowerCase()),
   ),
 )
-function aggregate(key) {
-  const rates = online.value.map((n) => n[key]).filter(Number.isFinite)
-  return bytes(rates.length ? rates.reduce((a, b) => a + b, 0) : null, true).split(' ')
-}
-const stats = computed(() => [
-  [Server, '在线节点', last.value ? online.value.length : '—', last.value ? '/ ' + nodes.value.length : ''],
-  [ArrowUp, '上传速度', ...aggregate('up')],
-  [ArrowDown, '下载速度', ...aggregate('down')],
-])
+const now = computed(() => last.value?.getTime() || Date.now())
+const stats = computed(() => {
+  const data = overview(nodes.value, now.value, settings.value.rates)
+  function stat(icon, label, value, total, speed = false) {
+    const [amount, unit = ''] = bytes(value, speed).split(' ')
+    return {
+      icon,
+      label,
+      lines: [{ amount, unit: unit + (total !== undefined ? ' / ' + bytes(total) : '') }],
+    }
+  }
+  return [
+    stat(MemoryStick, '内存用量', data.memory, data.memTotal),
+    {
+      icon: Wallet,
+      label: '剩余价值',
+      lines: hideCost.value ? [{ amount: '••••' }] : data.values.length ? data.values : [{ amount: '—' }],
+    },
+    stat(ArrowUp, '实时上行', data.up, undefined, true),
+    stat(HardDrive, '硬盘用量', data.disk, data.diskTotal),
+    stat(ArrowLeftRight, '累计流量', data.traffic),
+    stat(ArrowDown, '实时下行', data.down, undefined, true),
+  ]
+})
 const current = ref(null)
 const selected = computed(() => nodes.value.find((n) => n.uuid === current.value))
 const updated = computed(() => last.value?.toLocaleTimeString('zh-CN', { hour12: false }))
 function clearFilter() {
+  onlyLive.value = false
   region.value = ''
   group.value = ''
   query.value = ''
 }
 function keydown(e) {
-  if (selected.value || e.ctrlKey || e.metaKey || e.altKey) return
+  if (preferences.value?.open || selected.value || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.key === '/' && document.activeElement !== input.value) {
     e.preventDefault()
     input.value.focus()
@@ -129,7 +149,13 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
 <template>
   <main class="km-main">
     <section class="hero">
-      <Globe :regions="regions" :selected="region" :motion="settings.motion !== false" @select="setRegion" />
+      <Globe
+        :dark="dark"
+        :regions="regions"
+        :selected="region"
+        :motion="settings.motion !== false"
+        @select="setRegion"
+      />
       <header class="top">
         <div class="brand">
           <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
@@ -148,17 +174,6 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
           </svg>
           <span :title="site">{{ site }}</span>
         </div>
-        <nav class="km-navbar">
-          <button
-            type="button"
-            v-for="[key, label, icon] in tabs"
-            :key="key"
-            :aria-pressed="tab === key"
-            @click="tab = key"
-          >
-            <component :is="icon" :size="16" />{{ label }}
-          </button>
-        </nav>
         <div class="actions">
           <button
             class="glass"
@@ -171,20 +186,32 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
           <button class="glass" aria-label="刷新数据" title="刷新数据" @click="refresh()" :disabled="busy">
             <RefreshCw :size="16" :class="{ busy }" />
           </button>
+          <button class="glass" aria-label="设置" title="设置" @click="preferences.showModal()">
+            <Settings :size="18" />
+          </button>
         </div>
       </header>
       <div class="intro">
-        <div class="health" :class="{ warn: error || offline, waiting: !last && !error }">
-          <i class="dot"></i>{{ status }}
+        <div class="heading">
+          <h1 :class="{ long: (settings.title || '').length > 15 }">
+            {{ settings.title || 'System Status' }}<em>.</em>
+          </h1>
+          <div class="health" v-if="last">
+            <i class="dot"></i>{{ online.length }} 在线 <i class="dot" :class="{ lost: offline }"></i
+            >{{ offline }} 离线
+          </div>
+          <span v-else class="health">{{ error || '正在连接' }}</span>
         </div>
-        <h1 :class="{ long: (settings.title || '').length > 15 }">
-          {{ settings.title || 'System Status' }}<em>.</em>
-        </h1>
         <div class="stats">
-          <div class="stat" v-for="[icon, label, val, unit] in stats" :key="label">
-            <div><component :is="icon" :size="16" />{{ label }}</div>
-            <strong
-              >{{ val }} <small>{{ unit }}</small></strong
+          <div
+            class="stat"
+            v-for="{ icon, label, lines } in stats"
+            :key="label"
+            :title="label === '剩余价值' ? '按计费周期、费用及到期时间估算，仅统计可计算的节点' : ''"
+          >
+            <div><component :is="icon" :size="15" />{{ label }}</div>
+            <strong v-for="line in lines" :key="line.unit" :class="{ multi: lines.length > 1 }"
+              >{{ line.amount }} <small>{{ line.unit }}</small></strong
             >
           </div>
         </div>
@@ -193,7 +220,7 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
     <section class="directory km-instance-server-list">
       <div class="toolbar">
         <div class="section-title">
-          <h2>{{ tab === 'nodes' ? '节点列表' : tab === 'network' ? '网络监测' : '流量统计' }}</h2>
+          <h2>节点列表</h2>
           <span class="count">{{ shown.length }}</span>
           <span class="update" v-if="last">{{ error ? '上次更新' : '更新于' }} {{ updated }}</span>
           <FilterMenu
@@ -245,23 +272,55 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
       </div>
       <div class="cards" :class="layout" v-if="shown.length">
         <NodeCard
-          v-for="node in shown"
+          v-for="(node, index) in shown"
+          :style="{ '--delay': Math.min(index, 8) * 45 + 'ms' }"
           :key="node.uuid"
           :node="node"
-          :tab="tab"
+          :now="now"
+          :hide-cost="hideCost"
+          :series="pings.get(node.uuid)"
+          :ping-error="pingError"
           @click="current = node.uuid"
         />
       </div>
       <div class="empty" v-else-if="!error">
         {{ !last ? '正在加载…' : !nodes.length ? '暂无可见节点' : '未找到匹配的节点' }}
-        <button v-if="group || query || region" @click="clearFilter">清除筛选</button>
+        <button v-if="group || query || region || onlyLive" @click="clearFilter">清除筛选</button>
       </div>
     </section>
     <footer class="km-footer">
-      <span>Powered by Komari Monitor.</span>
+      <div v-if="footer" class="custom-footer" v-html="footer"></div>
+      <a href="https://github.com/komari-monitor/komari" target="_blank" rel="noopener"
+        >Powered by Komari Monitor
+        <span v-if="version?.version">{{ version.version }} {{ version.hash?.slice(0, 7) }}</span></a
+      >
+      <span>Orbit v{{ themeVersion }} · 构建于 {{ built }} (UTC+8)</span>
       <span v-if="demo">{{ demo }}</span>
       <a v-else href="/admin">管理后台 <ArrowUpRight :size="14" /></a>
     </footer>
-    <Detail v-if="selected" :node="selected" :error="error" @close="current = null" />
+    <dialog ref="preferences" aria-label="显示设置" class="preferences" @click.self="preferences.close()">
+      <article>
+        <header class="pair">
+          <h2>显示设置</h2>
+          <button class="field" aria-label="关闭设置" @click="preferences.close()"><X :size="18" /></button>
+        </header>
+        <button role="switch" :aria-checked="dark" @click="toggleTheme">深色模式<i /></button>
+        <button role="switch" :aria-checked="onlyLive" @click="onlyLive = !onlyLive">
+          仅显示在线节点<i />
+        </button>
+        <button role="switch" :aria-checked="hideCost" @click="hideCost = !hideCost">
+          隐藏费用与剩余价值<i />
+        </button>
+        <a href="/admin" v-if="!demo">管理后台 <ArrowUpRight :size="15" /></a>
+      </article>
+    </dialog>
+    <Detail
+      :ping-series="pings.get(selected.uuid)"
+      :ping-error="pingError"
+      v-if="selected"
+      :node="selected"
+      :error="error"
+      @close="current = null"
+    />
   </main>
 </template>

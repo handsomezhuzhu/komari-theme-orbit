@@ -16,7 +16,7 @@ const tau = Math.PI * 2
 // Drawing transformed text per sample forces the browser to rasterize
 // thousands of font sizes. Keep a single high-resolution ASCII glyph sheet.
 const tile = 32
-let atlas
+let atlas, inkAtlas
 export function prepareGlyphs() {
   atlas = document.createElement('canvas')
   atlas.width = tile * 16
@@ -29,12 +29,20 @@ export function prepareGlyphs() {
   for (let code = 33; code < 127; code++) {
     pen.fillText(String.fromCharCode(code), ((code % 16) + 0.5) * tile, (Math.floor(code / 16) + 0.5) * tile)
   }
+  inkAtlas = document.createElement('canvas')
+  inkAtlas.width = atlas.width
+  inkAtlas.height = atlas.height
+  const ink = inkAtlas.getContext('2d')
+  ink.drawImage(atlas, 0, 0)
+  ink.globalCompositeOperation = 'source-in'
+  ink.fillStyle = '#1b1a18'
+  ink.fillRect(0, 0, atlas.width, atlas.height)
 }
-function stamp(ctx, char, size, x = 0, y = 0) {
+function stamp(ctx, char, size, x, y, dark) {
   const code = char.charCodeAt(0),
     side = (tile * size) / 26
   ctx.drawImage(
-    atlas,
+    dark ? atlas : inkAtlas,
     (code % 16) * tile,
     Math.floor(code / 16) * tile,
     tile,
@@ -77,7 +85,10 @@ function mesh(radius, fontSize) {
   return points
 }
 
-function lettering(ctx, radius, angle, regions, small) {
+export function lettering(ctx, cx, cy, radius, angle, regions, small, dark) {
+  if (!atlas) prepareGlyphs()
+  ctx.save()
+  ctx.translate(cx, cy)
   const codes = regions
     .filter((r) => r.position)
     .map((r) => r.code.toUpperCase() + ' ' + (r.online ? 'ONLINE' : 'OFFLINE'))
@@ -99,15 +110,16 @@ function lettering(ctx, radius, angle, regions, small) {
           ctx.fillStyle = '#ff8535'
           ctx.fillRect(-4, -r - 0.7, 8, 1.4)
           ctx.fillRect(-0.7, -r - 4, 1.4, 8)
-        } else stamp(ctx, ch, size, 0, -r)
+        } else stamp(ctx, ch, size, 0, -r, dark)
       }
       ctx.rotate(tau / count)
     }
     ctx.restore()
   }
+  ctx.restore()
 }
 const cache = new WeakMap()
-export function asciiSphere(ctx, w, h, cx, cy, r, project, angle, regions) {
+export function asciiSphere(ctx, w, h, cx, cy, r, project, dark) {
   if (!atlas) prepareGlyphs()
   const small = w < 465
   const fontSize = Math.min(12, Math.max(small ? 8 : 10, r * 0.048))
@@ -118,11 +130,10 @@ export function asciiSphere(ctx, w, h, cx, cy, r, project, angle, regions) {
   ctx.textBaseline = 'middle'
   ctx.save()
   ctx.translate(cx, cy)
-  lettering(ctx, r, angle, regions, small)
   ctx.beginPath()
   ctx.arc(0, 0, r + 3, 0, tau)
   ctx.setLineDash([1, 4])
-  ctx.strokeStyle = '#ebeae662'
+  ctx.strokeStyle = dark ? '#ebeae662' : '#29272270'
   ctx.stroke()
   ctx.restore()
 
@@ -147,7 +158,7 @@ export function asciiSphere(ctx, w, h, cx, cy, r, project, angle, regions) {
       1,
       (p.isLand ? light * (0.78 + p.light * 0.056) : 0.24 + p.light * 0.028) * Math.min(1, 2.8 * z),
     )
-    stamp(ctx, p.char, fontSize)
+    stamp(ctx, p.char, fontSize, 0, 0, dark)
   }
   ctx.restore()
 }

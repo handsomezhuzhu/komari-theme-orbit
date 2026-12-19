@@ -3,11 +3,12 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { X, Clock3 } from '@lucide/vue'
 import { loadHistory } from './api'
 import { bytes, percent, pct, uptime } from './metrics'
+import PingHistory from './PingHistory.vue'
 import Flag from './Flag.vue'
 import FilterMenu from './FilterMenu.vue'
 const ranges = [1, 6, 24, 168].map((value) => ({ value, name: value === 168 ? '7 天' : value + ' 小时' }))
 
-const props = defineProps({ node: Object, error: String })
+const props = defineProps({ node: Object, error: String, pingSeries: Object, pingError: Boolean })
 defineEmits(['close'])
 const dialog = ref(null),
   range = ref(1),
@@ -97,9 +98,9 @@ function time(t) {
         <dt>操作系统</dt>
         <dd>{{ node.os || '—' }} {{ node.arch }}</dd>
         <dt>内存</dt>
-        <dd>{{ bytes(node.report.ram) }} / {{ bytes(node.mem) }}</dd>
+        <dd>{{ bytes(node.online ? node.report.ram : null) }} / {{ bytes(node.mem) }}</dd>
         <dt>磁盘</dt>
-        <dd>{{ bytes(node.report.disk) }} / {{ bytes(node.disk) }}</dd>
+        <dd>{{ bytes(node.online ? node.report.disk : null) }} / {{ bytes(node.disk) }}</dd>
         <dt>累计上传 / 下载</dt>
         <dd>{{ bytes(node.report.net_total_up) }} / {{ bytes(node.report.net_total_down) }}</dd>
       </dl>
@@ -148,14 +149,7 @@ function time(t) {
       <div v-else class="empty">
         {{ state || '暂无采样' }}<button v-if="state.includes('失败')" @click="load">重试</button>
       </div>
-      <template v-if="node.pings.length">
-        <h3>网络监测</h3>
-        <div class="ping-row"><span>探测目标</span><span>延迟</span><span>丢包率</span></div>
-        <div class="ping-row" v-for="(p, i) in node.pings" :key="i">
-          <span>{{ p.name }}</span><span>{{ p.latest >= 0 ? p.latest + ' ms' : '超时' }}</span
-          ><span>{{ pct(p.loss) }}</span>
-        </div>
-      </template>
+      <PingHistory :uuid="node.uuid" :recent="pingSeries" :hours="range" :failed="pingError" />
     </article>
   </dialog>
 </template>

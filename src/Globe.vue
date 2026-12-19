@@ -6,7 +6,7 @@ import { prepareGlyphs } from './ascii'
 import { home, shortest, regionName } from './geography'
 import { bytes } from './metrics'
 
-const props = defineProps({ regions: Array, selected: String, motion: Boolean })
+const props = defineProps({ regions: Array, selected: String, motion: Boolean, dark: Boolean })
 const emit = defineEmits(['select'])
 const panel = ref(),
   canvas = ref(),
@@ -25,6 +25,7 @@ let width = 0,
 let lat = 12,
   lon = 119,
   phase = 0,
+  rotation = 0,
   lastFrame = 0,
   pan = 0,
   drag = null,
@@ -34,7 +35,19 @@ let lat = 12,
 let placed = false
 function render() {
   if (!width || !height || !ctx) return
-  scene = draw(ctx, width, height, lat, lon, props.regions, props.selected, phase, width < 465)
+  scene = draw(
+    ctx,
+    width,
+    height,
+    lat,
+    lon,
+    props.regions,
+    props.selected,
+    phase,
+    width < 465,
+    props.dark,
+    rotation,
+  )
   labels.value = scene.labels
 }
 function resize() {
@@ -69,7 +82,10 @@ function tick(now) {
     pan += dt * 0.085
     lon += 18 * (Math.sin(pan) - Math.sin(prev))
   }
-  if (running.value) phase = (phase + dt * 0.22) % 1
+  if (running.value) {
+    phase = (phase + dt * 0.22) % 1
+    rotation = (rotation + dt * 0.073) % (2 * Math.PI)
+  }
   render()
   wake()
 }
@@ -108,6 +124,7 @@ watch(
   },
 )
 watch(running, wake)
+watch(() => props.dark, render)
 function toggle() {
   manual.value = !running.value
 }
@@ -236,17 +253,23 @@ onUnmounted(() => {
   inset: 0 0 0 50%;
   overflow: hidden;
   isolation: isolate;
-  background: #20201f;
+
   color: #fff;
 }
-.globe::after {
+.globe::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(transparent 77%, #10111250 94%, #1011129c);
+  background: radial-gradient(circle, #91857870 0.75px, transparent 1px) 0 0/10px 10px;
+  mask-image: radial-gradient(ellipse 48% 49% at 52% 51%, transparent 44%, #000 74%, transparent 100%);
 }
 canvas {
+  mask-image:
+    linear-gradient(to bottom, transparent 0%, black 8%, black 77%, transparent 100%),
+    linear-gradient(to right, transparent, black 9%, black 91%, transparent);
+  mask-composite: intersect;
+
   position: absolute;
   inset: 0;
   width: 100%;
@@ -262,10 +285,11 @@ canvas:active {
   position: absolute;
   gap: 6px;
   z-index: 1;
-  background: #1b1b1af5;
+  background: #1b1b1aee;
+  backdrop-filter: blur(5px);
   box-shadow: 0 3px 10px #0003;
   border: 1px solid #ffffff38;
-  border-radius: 3px;
+  border-radius: 5px;
   color: white;
   font-size: 12px;
   font-weight: 500;
@@ -277,6 +301,7 @@ canvas:active {
 }
 .marker:hover,
 .marker.active {
+  transform: translateY(-2px);
   border-color: #ff8d40;
   background: #432717;
 }
@@ -315,6 +340,17 @@ canvas:active {
 .bubble span {
   color: #ffc298;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .marker .bubble {
+    animation: reveal 0.22s ease-out;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}
 .marker .bubble.below {
   bottom: auto;
   top: calc(100% + 8px);
@@ -342,7 +378,7 @@ canvas:active {
 }
 @media (max-width: 760px) {
   .globe {
-    inset: auto 0 68px;
+    inset: auto 0 0;
     height: var(--art);
   }
   .play {

@@ -1,4 +1,4 @@
-import { asciiSphere } from './ascii'
+import { asciiSphere, lettering } from './ascii'
 import { camera, vector } from './geography'
 
 const tau = Math.PI * 2
@@ -52,7 +52,7 @@ function arc(ctx, from, to, project, phase, index) {
   ctx.setLineDash([])
   if (head) {
     glow(ctx, ...head, 7, '#ff8a3077')
-    disc(ctx, ...head, 1.45, '#ffd399')
+    disc(ctx, ...head, 2, '#ff8931')
   }
 }
 
@@ -74,7 +74,7 @@ function layout(points, w, h, small) {
         const y = p.y + shift * (height + 5) - height / 2
         if (x < 4 || x + width > w - 4 || y < 6 || y + height > h - 6) continue
         if (y + height > h - 57 && x + width > w - 100) continue
-        if (!small && y < 80 && (x < 174 || x + width > w - 158)) continue
+        if (y < 78 && x + width > w - 210) continue
         if (
           boxes.some(
             (b) =>
@@ -102,21 +102,13 @@ function layout(points, w, h, small) {
 
 // Keep a separate layer for static geography while the marker pulses animate.
 const layers = new WeakMap()
-export function draw(ctx, w, h, latitude, longitude, regions, selected, phase, small) {
+export function draw(ctx, w, h, latitude, longitude, regions, selected, phase, small, dark, rotation) {
   const cx = w * 0.515,
-    cy = h * 0.69,
-    r = Math.min(w * 0.394, h * 0.558)
+    cy = h * 0.622,
+    r = Math.min(w * 0.394, h * 0.512)
   ctx.clearRect(0, 0, w, h)
   const project = camera(latitude, longitude, cx, cy, r)
-  const key = [
-    w,
-    h,
-    ctx.canvas.width,
-    latitude,
-    longitude,
-    regions.map((r) => r.code + !!r.online).join(),
-    document.fonts.status,
-  ].join(',')
+  const key = [w, h, ctx.canvas.width, latitude, longitude, dark, document.fonts.status].join(',')
   let layer = layers.get(ctx)
   if (!layer) {
     layer = { canvas: document.createElement('canvas') }
@@ -131,9 +123,10 @@ export function draw(ctx, w, h, latitude, longitude, regions, selected, phase, s
     const base = el.getContext('2d')
     base.setTransform(ctx.getTransform())
     base.clearRect(0, 0, w, h)
-    asciiSphere(base, w, h, cx, cy, r, project, (-longitude * Math.PI) / 180, regions)
+    asciiSphere(base, w, h, cx, cy, r, project, dark)
     layer.key = key
   }
+  lettering(ctx, cx, cy, r, rotation - (longitude * Math.PI) / 180, regions, small, dark)
   ctx.drawImage(layer.canvas, 0, 0, w, h)
   const all = regions
     .filter((p) => p.position)
@@ -164,7 +157,7 @@ export function draw(ctx, w, h, latitude, longitude, regions, selected, phase, s
     ctx.beginPath()
     ctx.moveTo(x, y)
     ctx.lineTo(b.side === 1 ? b.x : b.x + b.width, b.y + b.height / 2)
-    ctx.strokeStyle = '#f4f2e6aa'
+    ctx.strokeStyle = dark ? '#f4f2e6aa' : '#463222a0'
     ctx.lineWidth = 0.85
     ctx.stroke()
   }
@@ -172,7 +165,11 @@ export function draw(ctx, w, h, latitude, longitude, regions, selected, phase, s
     const { x, y } = p
     const color = p.online === p.count ? '#ff8329' : p.online ? '#ffc452' : '#ff5555'
     const size = p.active ? 6 : 4
-    glow(ctx, x, y, 14, color + '80')
+    const wave = (phase * 2 + p.x / w) % 1
+    ctx.globalAlpha = (1 - wave) * 0.95
+    disc(ctx, x, y, 5 + wave * 17, null, color, 1.4)
+    ctx.globalAlpha = 1
+    glow(ctx, x, y, 16, color + 'c0')
     const span = size + 3 + Math.sin(phase * tau)
     ctx.strokeStyle = color
     ctx.lineWidth = 1.55

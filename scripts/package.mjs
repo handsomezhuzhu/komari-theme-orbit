@@ -6,6 +6,7 @@ const metadata = JSON.parse(readFileSync('komari-theme.json'))
 const zip = 'komari-theme-orbit-' + metadata.version + '.zip'
 const licenses = [
   'vue',
+  'dompurify',
   '@lucide/vue',
   'flag-icons',
   'world-atlas',
@@ -14,6 +15,7 @@ const licenses = [
   '@fontsource/ibm-plex-mono',
 ]
 const notices = licenses.map((id) => id + '\n\n' + readFileSync('node_modules/' + id + '/LICENSE', 'utf8'))
+notices.push('Devicon via @iconify-json/devicon\n\n'+readFileSync('licenses/devicon.txt','utf8'))
 writeFileSync('dist/NOTICE.txt', notices.join('\n\n'))
 const files = [
   'komari-theme.json',
