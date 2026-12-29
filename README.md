@@ -11,7 +11,7 @@ Orbit 是一个基于 Vue 3 和 Vite 的中文 Komari 主题。视觉参考 [The
 从 [GitHub Releases](https://github.com/handsomezhuzhu/komari-theme-orbit/releases/latest) 下载名为 `komari-theme-orbit-版本号.zip` 的主题包。GitHub 自动生成的 Source code 压缩包只包含源码。
 
 1. 登录 Komari 管理后台，进入「设置 → 主题管理」。
-2. 上传 `komari-theme-orbit-1.4.4.zip`，无需解压。选择并启用 Komari Orbit，刷新首页。
+2. 上传 `komari-theme-orbit-1.4.5.zip`，无需解压。选择并启用 Komari Orbit，刷新首页。
 3. 在 Orbit 设置中可更改标题、刷新间隔（默认 3 秒，范围 2–60 秒）、默认视图和地球动画。标题末尾由主题自动添加橙色句点。浏览器会记住用户切换的明暗模式和视图。若系统启用减少动态效果，地球默认暂停。
 
 ## 后台更新
