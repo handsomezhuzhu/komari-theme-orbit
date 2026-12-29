@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, shallowRef, watch } from 'vue'
 import { loadPings } from './api'
-import { bucketPings, pingText } from './ping'
+import { bucketPings, pingText, sortTaskKeys } from './ping'
 import { pct } from './metrics'
 import PingStrips from './PingStrips.vue'
 const props = defineProps({ uuid: String, hours: Number, recent: Object, failed: Boolean })
@@ -30,7 +30,7 @@ const data = computed(() => (props.hours === 1 ? props.recent : fetched.value))
 const rows = computed(() => {
   const series = data.value
   if (!series) return []
-  const { records, from, to, latest } = series
+  const { records, from, to, latest, order } = series
   const byTask = new Map()
   for (const record of records) {
     if (!byTask.has(record.key)) byTask.set(record.key, [])
@@ -40,7 +40,9 @@ const rows = computed(() => {
   const row = (key, name, items) => ({ key, name, stats: bucketPings(items, from, to, segments) })
   return [
     row(null, '全部目标', records),
-    ...Array.from(byTask, ([key, items]) => row(key, latest.get(key).name || '任务 ' + key, items)),
+    ...sortTaskKeys(byTask.keys(), order).map((key) =>
+      row(key, latest.get(key).name || '任务 ' + key, byTask.get(key)),
+    ),
   ]
 })
 const picked = computed(() => rows.value.find((r) => r.key === target.value) || rows.value[0])

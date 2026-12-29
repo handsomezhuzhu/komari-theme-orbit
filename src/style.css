@@ -161,6 +161,16 @@ svg {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.demo-tag {
+  font: 11px/1 var(--mono);
+  letter-spacing: 0.02em;
+  padding: 4px 7px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--orange) 45%, var(--border));
+  background: color-mix(in srgb, var(--orange) 12%, transparent);
+  color: var(--orange);
+  flex: none;
+}
 .actions {
   display: flex;
   gap: 9px;
@@ -168,14 +178,24 @@ svg {
 .glass {
   width: 36px;
   height: 36px;
+  justify-content: center;
   border: 1px solid #ffffff47;
   background: #242421ee;
   color: #f3f3ee;
   border-radius: 8px;
   backdrop-filter: blur(9px);
+  transition:
+    color 0.2s,
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
 }
 .glass:hover {
   background: #474744;
+  color: #f3f3ee;
+}
+.glass:active {
+  transform: scale(0.98);
 }
 .busy {
   animation: refresh 1s linear infinite;
@@ -479,12 +499,14 @@ body:has(dialog[open]) {
 }
 dialog {
   width: min(94vw, 590px);
-  border: none;
+  border: 1px solid var(--border);
   border-radius: 16px;
   max-height: 90dvh;
   padding: 0;
+  overflow: hidden;
   background: var(--panel);
   color: var(--ink);
+  box-shadow: 0 24px 64px #00000038;
 }
 dialog::backdrop {
   background: #10100f70;
@@ -493,6 +515,39 @@ dialog::backdrop {
 article {
   padding: 26px;
   overflow-wrap: anywhere;
+}
+dialog > article {
+  max-height: calc(90dvh - 2px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+dialog > article::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+dialog > article::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 12px 0;
+}
+dialog > article::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 32%, transparent);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+dialog > article::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--muted) 56%, transparent);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+dialog > article::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  dialog > article {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--muted) 40%, transparent) transparent;
+  }
 }
 article .field {
   font-size: 13px;
@@ -606,6 +661,29 @@ h3 {
   justify-content: space-between;
   padding: 16px 0;
 }
+.preferences button[role]:last-child {
+  padding-bottom: 2px;
+}
+.demo-dialog p {
+  line-height: 1.65;
+  margin: 10px 0 0;
+}
+.demo-dialog code {
+  font: 12px var(--mono);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--faint);
+  color: var(--ink);
+}
+.demo-link {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--faint);
+  width: 100%;
+  justify-content: space-between;
+  font-weight: 540;
+  color: var(--ink);
+}
 .preferences i {
   border-radius: 18px;
   padding: 3px;
@@ -686,9 +764,13 @@ h3 {
     width: 33px;
     height: 33px;
   }
+  .actions .glass:hover {
+    background: var(--faint);
+    color: var(--ink);
+  }
   .brand {
     font-size: 21px;
-    max-width: 65%;
+    max-width: calc(100% - 172px);
     gap: 8px;
   }
   .brand svg {
@@ -709,9 +791,6 @@ h3 {
     align-items: stretch;
     padding-bottom: var(--art);
     border: 0;
-  }
-  .brand {
-    max-width: calc(100% - 130px);
   }
   .heading {
     margin-bottom: 15px;

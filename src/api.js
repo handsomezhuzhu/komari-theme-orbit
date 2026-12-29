@@ -35,15 +35,15 @@ export async function loadPings(uuid = '', hours = 1) {
 
 export function useMonitor() {
   const nodes = shallowRef([]),
-    settings = ref({}),
+    settings = ref(__DEMO__ ? { liveRates: false } : {}),
     settingsReady = ref(__DEMO__),
-    site = ref('Komari')
+    site = ref(__DEMO__ ? 'Komari Orbit' : 'Komari')
   const last = ref(null),
     error = ref(''),
     busy = ref(false)
   const pings = shallowRef(new Map()),
     pingError = ref(false),
-    version = ref(null)
+    version = ref(__DEMO__ ? { version: 'demo' } : null)
   let pingAt = 0,
     pingPending = false
   async function updatePings(force) {

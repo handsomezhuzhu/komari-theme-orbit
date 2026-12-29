@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parsePingResponse, bucketPings, targets, tone, pingText } from '../src/ping.js'
+import { parsePingResponse, bucketPings, targets, tone, pingText, sortTaskKeys } from '../src/ping.js'
 import { overview, billing, elapsed } from '../src/summary.js'
 import { assemble, bytes } from '../src/metrics.js'
 const now = Date.parse('2026-11-30T09:00:00Z')
@@ -48,6 +48,47 @@ test('RPC history respects client, task, time bounds and chronological latest pr
   assert.equal(found.featured[0].latest, -1)
   assert.equal(found.triple, false)
   assert.equal(parsePingResponse(result, 1, 'a').size, 1)
+})
+test('ping history preserves backend task order and weight instead of record arrival order', () => {
+  const result = {
+    from: hours(-1),
+    to: hours(0),
+    tasks: [
+      { id: 10, name: '上海电信' },
+      { id: 3, name: '上海联通' },
+      { id: 2, name: '上海移动' },
+      { id: 8, name: '广东电信' },
+    ],
+    records: [
+      { time: hours(-0.9), value: 38, task_id: 8, client: 'a' },
+      { time: hours(-0.8), value: 27, task_id: 3, client: 'a' },
+      { time: hours(-0.7), value: 44, task_id: 99, client: 'a' },
+      { time: hours(-0.6), value: 28, task_id: 2, client: 'a' },
+      { time: hours(-0.5), value: 21, task_id: 10, client: 'a' },
+    ],
+  }
+  const series = parsePingResponse(result).get('a')
+  assert.deepEqual(sortTaskKeys(['8', '3', '99', '2', '10'], series.order), ['10', '3', '2', '8', '99'])
+  assert.deepEqual([...series.latest.keys()], ['10', '3', '2', '8', '99'])
+  const weighted = parsePingResponse({
+    from: hours(-1),
+    to: hours(0),
+    tasks: [
+      { id: 1, name: 'B', weight: 20 },
+      { id: 2, name: 'A', weight: 10 },
+      { id: 3, name: 'C', weight: 20 },
+    ],
+    records: [
+      { time: hours(-0.5), value: 15, task_id: 3, client: 'a' },
+      { time: hours(-0.4), value: 12, task_id: 1, client: 'a' },
+      { time: hours(-0.3), value: 11, task_id: 2, client: 'a' },
+    ],
+  }).get('a')
+  assert.deepEqual([...weighted.latest.keys()], ['2', '1', '3'])
+  assert.deepEqual(
+    targets({ ping: {} }, weighted).featured.map((t) => t.name),
+    ['A', 'B', 'C'],
+  )
 })
 test('carrier labels require three distinct matching names and stable order', () => {
   const ping = [{ name: '移动' }, { name: '联通' }, { name: '电信' }]

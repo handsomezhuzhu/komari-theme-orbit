@@ -26,10 +26,40 @@ export function bucketPings(records, from, to, segments = 10) {
   }
   return { ...stats, bins }
 }
+function orderTasks(tasks = []) {
+  return (Array.isArray(tasks) ? tasks : [])
+    .map((t, index) => {
+      const weight =
+        t?.weight === null || t?.weight === undefined || t?.weight === '' ? null : Number(t.weight)
+      return {
+        key: String(t.id),
+        name: t.name || '',
+        weight: Number.isFinite(weight) ? weight : null,
+        index,
+      }
+    })
+    .sort((a, b) => {
+      if (a.weight !== null && b.weight !== null && a.weight !== b.weight) return a.weight - b.weight
+      return a.index - b.index
+    })
+}
+export function sortTaskKeys(keys, order) {
+  return [...keys].sort((a, b) => {
+    const rankA = order?.has(a) ? order.get(a) : Infinity
+    const rankB = order?.has(b) ? order.get(b) : Infinity
+    if (rankA !== rankB) return rankA - rankB
+    const numA = a !== '' ? Number(a) : NaN,
+      numB = b !== '' ? Number(b) : NaN
+    if (Number.isFinite(numA) && Number.isFinite(numB) && numA !== numB) return numA - numB
+    return a.localeCompare(b)
+  })
+}
 export function parsePingResponse(result, hours = 1, uuid = '') {
   const to = Date.parse(result.to) || Date.now()
   const from = Date.parse(result.from) || to - hours * 3600000
-  const names = new Map((result.tasks || []).map((t) => [String(t.id), t.name]))
+  const ordered = orderTasks(result.tasks)
+  const order = new Map(ordered.map((t, i) => [t.key, i]))
+  const names = new Map(ordered.map((t) => [t.key, t.name]))
   const grouped = new Map()
   for (const raw of result.records || []) {
     const id = raw.client || uuid,
@@ -43,14 +73,17 @@ export function parsePingResponse(result, hours = 1, uuid = '') {
       !Number.isFinite(raw.value)
     )
       continue
-    if (!grouped.has(id)) grouped.set(id, { records: [], latest: new Map(), from, to })
+    if (!grouped.has(id)) grouped.set(id, { records: [], latest: new Map(), order, from, to })
     const node = grouped.get(id)
     const key = String(raw.task_id ?? '')
     node.records.push({ time, value: raw.value, key })
     if (!node.latest.has(key) || node.latest.get(key).time < time)
       node.latest.set(key, { key, time, name: names.get(key) || '', latest: raw.value })
   }
-  for (const series of grouped.values()) series.summary = bucketPings(series.records, from, to)
+  for (const series of grouped.values()) {
+    series.latest = new Map(sortTaskKeys(series.latest.keys(), order).map((k) => [k, series.latest.get(k)]))
+    series.summary = bucketPings(series.records, from, to)
+  }
   return grouped
 }
 export function targets(report, series) {
@@ -59,7 +92,8 @@ export function targets(report, series) {
     const fallback = entries.get(key)
     entries.set(key, { ...fallback, ...p, name: p.name || fallback?.name || '任务 ' + key })
   }
-  const all = [...entries.values()]
+  const keys = series?.order?.size ? sortTaskKeys(entries.keys(), series.order) : [...entries.keys()]
+  const all = keys.map((key) => entries.get(key))
   const carriers = [
     /电信|telecom|\bCT(?:CC)?\b/i,
     /联通|unicom|\bCU(?:CC)?\b/i,

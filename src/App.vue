@@ -2,6 +2,7 @@
 import { ref, shallowRef, computed, onMounted, onUnmounted, watch } from 'vue'
 import {
   Settings,
+  LayoutDashboard,
   MemoryStick,
   HardDrive,
   Wallet,
@@ -50,7 +51,8 @@ const footer = computed(() =>
   }),
 )
 const records = computed(() => filings(settings.value, footer.value))
-const preferences = ref()
+const preferences = ref(),
+  demoAdmin = ref()
 function preference(key) {
   const value = ref(localStorage.getItem('orbit.' + key) === 'true')
   watch(value, (v) => localStorage.setItem('orbit.' + key, String(v)))
@@ -62,7 +64,11 @@ const query = ref(''),
   group = ref(''),
   input = ref(null)
 const mode = localStorage.getItem('appearance')
-const dark = ref(mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme:dark)').matches))
+const dark = ref(
+  mode
+    ? mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme:dark)').matches)
+    : __DEMO__,
+)
 watch(dark, (value) => document.documentElement.classList.toggle('dark', value), { immediate: true })
 function toggleTheme() {
   dark.value = !dark.value
@@ -171,7 +177,8 @@ function clearFilter() {
   query.value = ''
 }
 function keydown(e) {
-  if (preferences.value?.open || selected.value || e.ctrlKey || e.metaKey || e.altKey) return
+  if (preferences.value?.open || demoAdmin.value?.open || selected.value || e.ctrlKey || e.metaKey || e.altKey)
+    return
   if (e.key === '/' && document.activeElement !== input.value) {
     e.preventDefault()
     input.value.focus()
@@ -208,6 +215,7 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
             <path id="orbit-mark" fill="url(#logo)" d="M0 0h32v11L18 18 12 32H0zM32 15v17H16l5-11z" />
           </svg>
           <span :title="site">{{ site }}</span>
+          <span v-if="demo" class="demo-tag" title="当前为模拟节点演示页面">预览</span>
         </div>
         <div class="actions">
           <button
@@ -223,6 +231,18 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
           </button>
           <button class="glass" aria-label="设置" title="设置" @click="preferences.showModal()">
             <Settings :size="18" />
+          </button>
+          <a v-if="!demo" class="glass" href="/admin" aria-label="管理后台" title="管理后台">
+            <LayoutDashboard :size="17" />
+          </a>
+          <button
+            v-else
+            class="glass"
+            aria-label="管理后台"
+            title="管理后台（在线预览）"
+            @click="demoAdmin.showModal()"
+          >
+            <LayoutDashboard :size="17" />
           </button>
         </div>
       </header>
@@ -328,10 +348,10 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
       <div class="credits">
         <a
           class="author"
-          href="https://github.com/handsomezhuzhu"
+          href="https://github.com/handsomezhuzhu/komari-theme-orbit"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Orbit 作者 @handsomezhuzhu 的 GitHub 主页"
+          aria-label="Komari Orbit GitHub 仓库"
         >
           <svg class="footer-mark" viewBox="0 0 32 32" width="16" height="16" aria-hidden="true">
             <use href="#orbit-mark" />
@@ -381,7 +401,30 @@ onUnmounted(() => window.removeEventListener('keydown', keydown))
         <button role="switch" :aria-checked="hideCost" @click="hideCost = !hideCost">
           隐藏费用与剩余价值<i />
         </button>
-        <a href="/admin" v-if="!demo">管理后台 <ArrowUpRight :size="15" /></a>
+      </article>
+    </dialog>
+    <dialog
+      v-if="demo"
+      ref="demoAdmin"
+      aria-label="管理后台"
+      class="preferences demo-dialog"
+      @click.self="demoAdmin.close()"
+    >
+      <article>
+        <header class="pair">
+          <h2>管理后台</h2>
+          <button class="field" aria-label="关闭弹窗" @click="demoAdmin.close()"><X :size="18" /></button>
+        </header>
+        <p>当前为 Komari Orbit 在线预览页面，节点、流量与延迟数据均为前端模拟生成，不包含真实后台。</p>
+        <p>在 Komari 实例中启用本主题后，点击此处即可直接进入 <code>/admin</code> 管理后台。</p>
+        <a
+          class="demo-link"
+          href="https://github.com/handsomezhuzhu/komari-theme-orbit"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          前往 GitHub 仓库与安装说明 <ArrowUpRight :size="15" />
+        </a>
       </article>
     </dialog>
     <Detail
